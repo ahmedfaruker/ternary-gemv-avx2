@@ -27,3 +27,20 @@ add_test(NAME dot COMMAND test_dot)
 add_executable(test_gemv tests/test_gemv.cpp)
 target_include_directories(test_gemv PRIVATE src)
 add_test(NAME gemv COMMAND test_gemv)
+
+# Optional comparison with llama.cpp. Build llama.cpp first, then configure with
+#   -DLLAMA_CPP_DIR=<path to llama.cpp>
+# LLAMA_CPP_BUILD selects another build of it, e.g. one with GGML_NATIVE=ON.
+set(LLAMA_CPP_DIR "" CACHE PATH "llama.cpp folder, already built")
+set(LLAMA_CPP_BUILD "build" CACHE STRING "Build folder inside LLAMA_CPP_DIR")
+if(LLAMA_CPP_DIR)
+  find_package(OpenMP REQUIRED)
+  foreach(lib ggml ggml-cpu ggml-base)
+    find_library(${lib}_LIBRARY ${lib} REQUIRED
+                 PATHS ${LLAMA_CPP_DIR}/${LLAMA_CPP_BUILD}/ggml/src NO_DEFAULT_PATH)
+  endforeach()
+  add_executable(bench_llama src/bench_llama.cpp)
+  target_include_directories(bench_llama PRIVATE ${LLAMA_CPP_DIR}/ggml/include)
+  target_link_libraries(bench_llama PRIVATE ${ggml_LIBRARY} ${ggml-cpu_LIBRARY}
+                        ${ggml-base_LIBRARY} OpenMP::OpenMP_CXX)
+endif()
