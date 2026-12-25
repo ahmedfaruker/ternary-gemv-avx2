@@ -162,3 +162,7 @@ int main() {
 - [bitnet.cpp paper](https://arxiv.org/html/2410.16144v2), section on I2_S: the 2-bit ternary kernel this one is based on
 - [llama.cpp PR #8151](https://github.com/ggml-org/llama.cpp/pull/8151), which added TQ1_0 and TQ2_0
 - [Intel Intrinsics Guide](https://www.intel.com/content/www/us/en/docs/intrinsics-guide/index.html)
+
+## License
+
+[MIT](LICENSE)
