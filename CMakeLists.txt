@@ -13,6 +13,7 @@ endif()
 add_compile_options(-O3 -mavx2 -Wall -Wextra)
 
 add_executable(main src/main.cpp)
+add_executable(bench src/bench.cpp)
 
 enable_testing()
 add_executable(test_pack tests/test_pack.cpp)
