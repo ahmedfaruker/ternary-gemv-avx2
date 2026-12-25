@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <random>
+#include <stdexcept>
 #include <vector>
 
 #include "gemv.h"
@@ -40,6 +41,24 @@ static void test_zero_x() {
     std::vector<float> scale_w = {0.5f, 2.0f}, x(cols, 0.0f), y(2, -1.0f);
     gemv(pack_matrix(w).data(), scale_w.data(), 2, cols, x.data(), y.data());
     for (int r = 0; r < 2; r++) check_near("zero x", r, y[r], 0, 0);
+}
+
+// Columns that do not fill a whole block must be rejected, not silently ignored.
+static void test_invalid_cols() {
+    std::vector<uint8_t> packed(2 * kBlockBytes);
+    std::vector<float> scale_w = {1.0f}, x(2 * kBlockWeights, 1.0f), y(1);
+    for (int cols : {1, 127, 200}) {
+        bool thrown = false;
+        try {
+            gemv(packed.data(), scale_w.data(), 1, cols, x.data(), y.data());
+        } catch (const std::invalid_argument&) {
+            thrown = true;
+        }
+        if (!thrown) {
+            std::printf("FAIL invalid cols: cols=%d was accepted\n", cols);
+            failures++;
+        }
+    }
 }
 
 // Compares gemv with the same ternary product computed in double.
@@ -87,6 +106,7 @@ static void test_random(bool integer_x) {
 int main() {
     test_quantize_known();
     test_zero_x();
+    test_invalid_cols();
     test_random(true);
     test_random(false);
 
