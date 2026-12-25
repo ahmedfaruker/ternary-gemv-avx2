@@ -28,7 +28,7 @@ How to read the table:
 - **Q4_0 is not a ternary format.** It stores 16 levels per weight, so it is more general and has more data to read. It is here as a familiar reference point.
 - **The lead in RAM is small.** On the same machine in a Linux VM (GCC 11.4, AVX2 build), it was only 1-3%, while the lead in cache stayed at about 1.3x.
 - **Only the row kernels (`vec_dot`) are compared.** llama.cpp also has code paths that process several rows at once, which are not measured here.
-- **The full `gemv` is slower than `dot_avx2`,** because it also converts `x` to int8. In the same VM, `bench` showed it about 25% slower for 1024 × 1024 and about 4% slower for 32768 × 16384. The conversion is done once, so more rows make it matter less.
+- - **The full `gemv` is slower than `dot_avx2`,** because it also converts `x` to int8 and applies the scales: about 25% slower for 1024 × 1024 and 4% for 32768 × 16384, measured in the same VM.
 
 ### Why it is faster than TQ2_0
 
