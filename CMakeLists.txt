@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Derleme tipi verilmezse Release kullan; yoksa optimizasyonsuz derlenir.
+# Default to Release; otherwise CMake sets no build type.
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
@@ -13,3 +13,8 @@ endif()
 add_compile_options(-O3 -mavx2 -Wall -Wextra)
 
 add_executable(main src/main.cpp)
+
+enable_testing()
+add_executable(test_pack tests/test_pack.cpp)
+target_include_directories(test_pack PRIVATE src)
+add_test(NAME pack COMMAND test_pack)

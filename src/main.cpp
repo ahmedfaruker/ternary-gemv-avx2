@@ -1,11 +1,11 @@
 #include <cstdio>
 
 int main() {
-    // Derleyiciye değil, programın şu an çalıştığı işlemciye sorar.
+    // Asks the CPU the program is running on, not the compiler.
     if (!__builtin_cpu_supports("avx2")) {
-        std::printf("AVX2: yok\n");
+        std::printf("AVX2: not supported\n");
         return 1;
     }
-    std::printf("AVX2: var\n");
+    std::printf("AVX2: supported\n");
     return 0;
 }
