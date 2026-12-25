@@ -2,7 +2,7 @@
 
 A matrix-vector product (GEMV) for ternary matrices, written in C++ with AVX2 intrinsics. Every weight is -1, 0 or +1 and takes 2 bits, 16 times less than a 32-bit float. The input vector is quantized to int8.
 
-On an i7-11800H with one thread, the kernel processes about 79 billion weights per second when the matrix fits in cache and 54 billion when it does not. That is 1.2-1.4x (cache) and 1.1x (RAM) the speed of llama.cpp's kernel for its ternary format, TQ2_0. The inner loops are nearly the same; the difference comes from [a trade-off in how values are scaled](#why-it-is-faster-than-tq2_0).
+On an i7-11800H with one thread, the kernel processes about 79 billion weights per second when the matrix fits in cache and 54 billion when it does not. That is 1.2-1.3x (cache) and at most 1.1x (RAM) the speed of llama.cpp's kernel for its ternary format, TQ2_0. The inner loops are nearly the same; the difference comes from [a trade-off in how values are scaled](#why-it-is-faster-than-tq2_0).
 
 This is a small learning project, not a library: one instruction set, one thread, and rows whose length is a multiple of 128.
 
@@ -26,7 +26,9 @@ How to read the table:
 - **`dot_scalar` is not really scalar.** GCC vectorizes the plain C++ loop at `-O3 -mavx2`. With auto-vectorization turned off it drops to about 2.8 Gweights/s.
 - **The llama.cpp native build** (`GGML_NATIVE=ON`) can also use AVX-512. `dot_avx2` uses only AVX2 in every row.
 - **Q4_0 is not a ternary format.** It stores 16 levels per weight, so it is more general and has more data to read. It is here as a familiar reference point.
+- **The lead in RAM is small.** On the same machine in a Linux VM (GCC 11.4, AVX2 build), it was only 1-3%, while the lead in cache stayed at about 1.3x.
 - **Only the row kernels (`vec_dot`) are compared.** llama.cpp also has code paths that process several rows at once, which are not measured here.
+- **The full `gemv` is slower than `dot_avx2`,** because it also converts `x` to int8. In the same VM, `bench` showed it about 25% slower for 1024 × 1024 and about 4% slower for 32768 × 16384. The conversion is done once, so more rows make it matter less.
 
 ### Why it is faster than TQ2_0
 
@@ -86,7 +88,7 @@ The integer part is exact. The only approximation is rounding `x`: each value is
 
 ## Build and run
 
-You need an x86-64 CPU with AVX2, GCC, CMake 3.20 or newer, and Ninja. So far this has only been tested on Windows with GCC from MSYS2.
+You need an x86-64 CPU with AVX2, GCC, CMake 3.20 or newer, and Ninja. Tested on Windows (GCC 16.2 from MSYS2) and in an Ubuntu 22.04 VM (GCC 11.4).
 
 ```
 git clone https://github.com/ahmedfaruker/ternary-gemv-avx2
@@ -99,7 +101,7 @@ ctest --test-dir build
 Then, from the `build` folder:
 
 - `main` checks that the CPU supports AVX2.
-- `bench` measures `dot_scalar` and `dot_avx2`. It needs no other project.
+- `bench` measures `dot_scalar`, `dot_avx2` and the full `gemv`. It needs no other project.
 
 ### Comparison with llama.cpp
 
@@ -153,7 +155,7 @@ int main() {
 | `src/pack.h` | Packing and unpacking of 128-weight blocks |
 | `src/dot.h` | Row products: `dot_scalar` and `dot_avx2` |
 | `src/gemv.h` | Quantization of `x` and the full matrix-vector product |
-| `src/bench.cpp` | Benchmark of our two kernels |
+| `src/bench.cpp` | Benchmark of our two kernels and `gemv` |
 | `src/bench_llama.cpp` | Comparison with llama.cpp |
 | `tests/` | Tests against hand-computed values, plain dot products and extreme inputs |
 
