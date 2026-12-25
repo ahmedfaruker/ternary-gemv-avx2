@@ -22,3 +22,7 @@ add_test(NAME pack COMMAND test_pack)
 add_executable(test_dot tests/test_dot.cpp)
 target_include_directories(test_dot PRIVATE src)
 add_test(NAME dot COMMAND test_dot)
+
+add_executable(test_gemv tests/test_gemv.cpp)
+target_include_directories(test_gemv PRIVATE src)
+add_test(NAME gemv COMMAND test_gemv)
