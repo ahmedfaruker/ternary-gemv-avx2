@@ -78,14 +78,16 @@ static void test_random() {
     }
 }
 
-// One block: dot_block_avx2 must match dot_scalar. It returns the sum before the
-// sum_x correction, so dot_scalar is called with sum_x = 0.
+// One block: the eight lanes of dot_block_avx2 must add up to the dot_scalar result.
+// They do not include the sum_x correction, so dot_scalar is called with sum_x = 0.
 static void check_block(const char* name, const int8_t* w, const int8_t* x) {
     uint8_t packed[kBlockBytes];
     pack_block(w, packed);
 
     const int32_t expected = dot_scalar(packed, x, kBlockWeights, 0);
-    const int32_t got = dot_block_avx2(packed, x);
+    int32_t lanes[8];
+    _mm256_storeu_si256(reinterpret_cast<__m256i*>(lanes), dot_block_avx2(packed, x));
+    const int32_t got = std::accumulate(lanes, lanes + 8, int32_t{0});
     if (got != expected) {
         std::printf("FAIL avx2 block, %s: %d, expected %d\n", name, got, expected);
         failures++;

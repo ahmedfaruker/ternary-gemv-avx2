@@ -25,8 +25,9 @@ inline int32_t dot_scalar(const uint8_t* packed, const int8_t* x, int n, int32_t
     return sum - sum_x;
 }
 
-// Sum of code * x over one 128-weight block. The caller subtracts sum_x.
-inline int32_t dot_block_avx2(const uint8_t* block, const int8_t* x) {
+// Sum of code * x over one 128-weight block, as eight 32-bit partial sums.
+// The caller adds up the eight lanes and subtracts sum_x.
+inline __m256i dot_block_avx2(const uint8_t* block, const int8_t* x) {
     const __m256i mask = _mm256_set1_epi8(3);
     const __m256i ones = _mm256_set1_epi16(1);
 
@@ -53,21 +54,23 @@ inline int32_t dot_block_avx2(const uint8_t* block, const int8_t* x) {
     sum16 = _mm256_add_epi16(sum16, _mm256_maddubs_epi16(code3, x3));
 
     // Widen to eight 32-bit sums.
-    __m256i sum32 = _mm256_madd_epi16(sum16, ones);
-
-    // Store the register to an array and add up the eight values.
-    int32_t lanes[8];
-    _mm256_storeu_si256(reinterpret_cast<__m256i*>(lanes), sum32);
-    int32_t sum = 0;
-    for (int32_t v : lanes) sum += v;
-    return sum;
+    return _mm256_madd_epi16(sum16, ones);
 }
 
 // AVX2 version of dot_scalar. Same arguments, same result.
 inline int32_t dot_avx2(const uint8_t* packed, const int8_t* x, int n, int32_t sum_x) {
-    int32_t sum = 0;
+    // Eight running 32-bit sums, kept in a register for the whole row.
+    __m256i total = _mm256_setzero_si256();
     for (int b = 0; b < n / kBlockWeights; b++) {
-        sum += dot_block_avx2(packed + b * kBlockBytes, x + b * kBlockWeights);
+        const __m256i block_sum = dot_block_avx2(packed + b * kBlockBytes, x + b * kBlockWeights);
+        total = _mm256_add_epi32(total, block_sum);
     }
+
+    // Add up the eight sums once, at the end of the row.
+    int32_t lanes[8];
+    _mm256_storeu_si256(reinterpret_cast<__m256i*>(lanes), total);
+    int32_t sum = 0;
+    for (int32_t v : lanes) sum += v;
+
     return sum - sum_x;
 }
